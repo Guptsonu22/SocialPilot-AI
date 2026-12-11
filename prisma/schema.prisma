@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkspaceRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum Platform {
+  FACEBOOK
+  INSTAGRAM
+}
+
+enum ContentTone {
+  PROFESSIONAL
+  FRIENDLY
+  CONVERSATIONAL
+  EDUCATIONAL
+  PROMOTIONAL
+  HUMOROUS
+  INSPIRATIONAL
+  FORMAL
+}
+
+enum ContentObjective {
+  BRAND_AWARENESS
+  PRODUCT_PROMOTION
+  ENGAGEMENT
+  LEAD_GENERATION
+  EDUCATIONAL
+  ANNOUNCEMENT
+}
+
+enum DesiredLength {
+  SHORT
+  MEDIUM
+  LONG
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SCHEDULED
+  QUEUED
+  PROCESSING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+enum ApprovalAction {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+  APPROVAL_INVALIDATED
+}
+
+enum PublishingJobStatus {
+  SCHEDULED
+  QUEUED
+  PROCESSING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+enum AttemptStatus {
+  SUCCESS
+  FAILED
+}
+
+enum NotificationType {
+  APPROVAL_REQUESTED
+  POST_APPROVED
+  POST_REJECTED
+  POST_PUBLISHED
+  JOB_FAILED
+  APPROVAL_INVALIDATED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  timezone     String   @default("UTC")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships     WorkspaceMember[]
+  createdPosts    Post[]                @relation("PostCreator")
+  approvedPosts   Post[]                @relation("PostApprover")
+  postVersions    PostVersion[]
+  approvalActions ApprovalHistory[]
+  notifications   Notification[]
+  aiGenerations   AIContentGeneration[]
+}
+
+model Workspace {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  defaultTimezone String   @default("UTC")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  members          WorkspaceMember[]
+  businessProfiles BusinessProfile[]
+  posts            Post[]
+  approvalHistory  ApprovalHistory[]
+  publishingJobs   PublishingJob[]
+  notifications    Notification[]
+  aiGenerations    AIContentGeneration[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        WorkspaceRole @default(EDITOR)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model BusinessProfile {
+  id                  String      @id @default(cuid())
+  workspaceId         String
+  businessName        String
+  industry            String
+  description         String      @db.Text
+  website             String?
+  productsAndServices String      @db.Text
+  targetAudience      String      @db.Text
+  brandVoice          String
+  preferredTone       ContentTone @default(PROFESSIONAL)
+  location            String?
+  prohibitedClaims    String[]    @default([])
+  approvedFacts       String[]    @default([])
+  brandGuidelines     String?     @db.Text
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  workspace     Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  posts         Post[]
+  aiGenerations AIContentGeneration[]
+
+  @@index([workspaceId])
+}
+
+model Post {
+  id                  String     @id @default(cuid())
+  workspaceId         String
+  businessProfileId   String
+  createdById         String
+  headline            String
+  caption             String     @db.Text
+  hashtags            String[]   @default([])
+  cta                 String
+  targetPlatforms     Platform[]
+  status              PostStatus @default(DRAFT)
+  scheduledAt         DateTime?
+  publishedAt         DateTime?
+  approvedAt          DateTime?
+  approvedById        String?
+  approvedContentHash String?
+  rejectionReason     String?    @db.Text
+  claimWarnings       Json       @default("[]")
+  claimsReviewed      Boolean    @default(false)
+  claimsReviewedAt    DateTime?
+  claimsReviewedById  String?
+  aiGenerationId      String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  workspace       Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile      @relation(fields: [businessProfileId], references: [id], onDelete: Restrict)
+  createdBy       User                 @relation("PostCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy      User?                @relation("PostApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  aiGeneration    AIContentGeneration? @relation(fields: [aiGenerationId], references: [id], onDelete: SetNull)
+  versions        PostVersion[]
+  approvalHistory ApprovalHistory[]
+  publishingJobs  PublishingJob[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, scheduledAt])
+  @@index([businessProfileId])
+}
+
+model PostVersion {
+  id              String     @id @default(cuid())
+  postId          String
+  versionNumber   Int
+  headline        String
+  caption         String     @db.Text
+  hashtags        String[]   @default([])
+  cta             String
+  targetPlatforms Platform[]
+  contentHash     String
+  editedById      String
+  changeSummary   String?
+  createdAt       DateTime   @default(now())
+
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  editedBy User @relation(fields: [editedById], references: [id], onDelete: Restrict)
+
+  @@unique([postId, versionNumber])
+}
+
+model ApprovalHistory {
+  id                 String         @id @default(cuid())
+  workspaceId        String
+  postId             String
+  userId             String
+  action             ApprovalAction
+  previousStatus     PostStatus
+  newStatus          PostStatus
+  reason             String?        @db.Text
+  claimsAcknowledged Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId, createdAt])
+  @@index([postId, createdAt])
+}
+
+model PublishingJob {
+  id              String              @id @default(cuid())
+  workspaceId     String
+  postId          String
+  platform        Platform
+  idempotencyKey  String              @unique
+  bullmqJobId     String?
+  status          PublishingJobStatus @default(QUEUED)
+  scheduledAt     DateTime
+  scheduleVersion Int                 @default(1)
+  attempts        Int                 @default(0)
+  maxAttempts     Int                 @default(3)
+  lastAttemptAt   DateTime?
+  completedAt     DateTime?
+  externalPostId  String?
+  isMock          Boolean             @default(true)
+  simulateFailure Boolean             @default(false)
+  lastError       String?             @db.Text
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  post        Post                @relation(fields: [postId], references: [id], onDelete: Cascade)
+  attemptsLog PublishingAttempt[]
+
+  @@unique([postId, platform])
+  @@index([workspaceId, status])
+  @@index([workspaceId, scheduledAt])
+}
+
+model PublishingAttempt {
+  id              String        @id @default(cuid())
+  publishingJobId String
+  attemptNumber   Int
+  status          AttemptStatus
+  provider        String        @default("MockPublishingProvider")
+  isMock          Boolean       @default(true)
+  externalPostId  String?
+  durationMs      Int
+  errorMessage    String?       @db.Text
+  providerPayload Json?
+  createdAt       DateTime      @default(now())
+
+  publishingJob PublishingJob @relation(fields: [publishingJobId], references: [id], onDelete: Cascade)
+
+  @@index([publishingJobId, attemptNumber])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  workspaceId String
+  userId      String?
+  type        NotificationType
+  title       String
+  message     String           @db.Text
+  linkUrl     String?
+  isRead      Boolean          @default(false)
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, isRead, createdAt])
+}
+
+model AIContentGeneration {
+  id                   String           @id @default(cuid())
+  workspaceId          String
+  businessProfileId    String
+  userId               String
+  parentGenerationId   String?
+  platform             Platform
+  topic                String
+  objective            ContentObjective
+  targetAudience       String           @db.Text
+  tone                 ContentTone
+  language             String           @default("English")
+  keywords             String[]         @default([])
+  additionalContext    String?          @db.Text
+  desiredLength        DesiredLength    @default(MEDIUM)
+  provider             String
+  model                String
+  isDemoMode           Boolean          @default(false)
+  caption              String           @db.Text
+  headline             String
+  hashtags             String[]         @default([])
+  cta                  String
+  contentRationale     String           @db.Text
+  suggestedPostingTime String
+  factualClaimWarnings Json             @default("[]")
+  createdAt            DateTime         @default(now())
+
+  workspace       Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  user            User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  posts           Post[]
+
+  @@index([workspaceId, createdAt])
+  @@index([businessProfileId])
+}

@@ -1,0 +1,38 @@
+{
+  "name": "socialpilot-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SocialPilot AI - AI-Powered Social Media Content & Publishing Automation Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,worker,web -c cyan,magenta,green \"npm run dev -w @socialpilot/api\" \"npm run dev -w @socialpilot/worker\" \"npm run dev -w @socialpilot/web\"",
+    "dev:api": "npm run dev -w @socialpilot/api",
+    "dev:worker": "npm run dev -w @socialpilot/worker",
+    "dev:web": "npm run dev -w @socialpilot/web",
+    "build": "npm run build -w @socialpilot/shared && npm run prisma:generate && npm run build -w @socialpilot/api && npm run build -w @socialpilot/worker && npm run build -w @socialpilot/web",
+    "build:shared": "npm run build -w @socialpilot/shared",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma",
+    "prisma:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "prisma:seed": "tsx prisma/seed.ts",
+    "typecheck": "npm run typecheck -w @socialpilot/shared && npm run typecheck -w @socialpilot/api && npm run typecheck -w @socialpilot/worker && npm run typecheck -w @socialpilot/web",
+    "test": "npm run test -w @socialpilot/shared && npm run test -w @socialpilot/api && npm run test -w @socialpilot/worker && npm run test -w @socialpilot/web",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.1.2",
+    "prisma": "^6.19.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

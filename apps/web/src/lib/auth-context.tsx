@@ -76,6 +76,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isPublicAuthRoute = pathname === '/login' || pathname === '/register';
+    const hasSessionHint =
+      typeof document !== 'undefined' && document.cookie.includes('sp_logged_in=1');
+
+    if (isPublicAuthRoute && !hasSessionHint) {
+      setLoading(false);
+      return;
+    }
     void refreshUser();
   }, [refreshUser]);
 

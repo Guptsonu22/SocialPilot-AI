@@ -47,6 +47,7 @@ export default function AnalyticsPage() {
         };
       }>(`/analytics/overview?range=${range}`),
     enabled: Boolean(activeWorkspace),
+    staleTime: 0,
   });
 
   const publishingQuery = useQuery({
@@ -65,6 +66,7 @@ export default function AnalyticsPage() {
         simulatedEngagementNotice: string;
       }>(`/analytics/publishing?range=${range}`),
     enabled: Boolean(activeWorkspace),
+    staleTime: 0,
   });
 
   const platformsQuery = useQuery({
@@ -81,6 +83,7 @@ export default function AnalyticsPage() {
         }>;
       }>(`/analytics/platforms?range=${range}`),
     enabled: Boolean(activeWorkspace),
+    staleTime: 0,
   });
 
   const isLoading =

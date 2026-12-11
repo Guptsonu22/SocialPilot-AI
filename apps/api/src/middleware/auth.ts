@@ -35,20 +35,35 @@ export function signAuthToken(user: { id: string; email: string }): string {
 }
 
 export function setAuthCookie(res: Response, token: string): void {
+  const secure = env.COOKIE_SECURE || env.NODE_ENV === 'production';
   res.cookie(env.COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production',
+    secure,
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+  res.cookie('sp_logged_in', '1', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure,
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
 
 export function clearAuthCookie(res: Response): void {
+  const secure = env.COOKIE_SECURE || env.NODE_ENV === 'production';
   res.clearCookie(env.COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production',
+    secure,
+    path: '/',
+  });
+  res.clearCookie('sp_logged_in', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure,
     path: '/',
   });
 }

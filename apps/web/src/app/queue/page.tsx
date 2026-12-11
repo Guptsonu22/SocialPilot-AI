@@ -211,7 +211,7 @@ export default function PublishingQueuePage() {
         ) : (
           <div className="space-y-3">
             {jobsQuery.data!.items.map((job) => (
-              <Card key={job.id} className="p-4">
+              <Card key={job.id} data-testid="publishing-job-card" className="p-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="min-w-0 space-y-1.5 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">

@@ -126,18 +126,24 @@ export default function DashboardPage() {
     queryKey: ['analytics-overview', activeWorkspace?.id],
     queryFn: () => apiFetch<OverviewResponse>('/analytics/overview?range=30d'),
     enabled: Boolean(activeWorkspace),
+    staleTime: 0,
+    refetchInterval: 5_000,
   });
 
   const seriesQuery = useQuery({
     queryKey: ['analytics-publishing', activeWorkspace?.id],
     queryFn: () => apiFetch<PublishingSeriesResponse>('/analytics/publishing?range=30d'),
     enabled: Boolean(activeWorkspace),
+    staleTime: 0,
+    refetchInterval: 5_000,
   });
 
   const platformsQuery = useQuery({
     queryKey: ['analytics-platforms', activeWorkspace?.id],
     queryFn: () => apiFetch<PlatformBreakdownResponse>('/analytics/platforms?range=30d'),
     enabled: Boolean(activeWorkspace),
+    staleTime: 0,
+    refetchInterval: 5_000,
   });
 
   const aiStatusQuery = useQuery({

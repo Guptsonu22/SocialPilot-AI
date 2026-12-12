@@ -30,3 +30,6 @@ test-results/
 # Local runtime data
 .pgdata/
 tmp/
+.vercel/
+
+.vercel

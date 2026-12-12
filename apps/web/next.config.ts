@@ -1,15 +1,18 @@
 import type { NextConfig } from 'next';
 
-const resolvedPublicApiUrl =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.API_URL
-    ? `${process.env.API_URL.replace(/\/$/, '')}/api/v1`
-    : 'http://localhost:4000/api/v1');
-
 const nextConfig: NextConfig = {
   transpilePackages: ['@socialpilot/shared'],
-  env: {
-    NEXT_PUBLIC_API_URL: resolvedPublicApiUrl,
+  async rewrites() {
+    const internalApiOrigin = process.env.INTERNAL_API_ORIGIN?.replace(/\/$/, '');
+    if (!internalApiOrigin) {
+      return [];
+    }
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${internalApiOrigin}/api/v1/:path*`,
+      },
+    ];
   },
 };
 

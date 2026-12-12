@@ -5,9 +5,10 @@ import { prisma } from './lib/prisma';
 import { closeQueueConnections } from './lib/redis';
 
 const app = createApp();
+const port = env.PORT ?? env.API_PORT;
 
-const server = app.listen(env.API_PORT, () => {
-  logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'SocialPilot AI API listening');
+const server = app.listen(port, () => {
+  logger.info({ port, env: env.NODE_ENV }, 'SocialPilot AI API listening');
 });
 
 async function shutdown(signal: string) {

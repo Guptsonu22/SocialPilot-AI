@@ -7,6 +7,7 @@ dotenv.config();
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().optional(),
   API_URL: z.string().optional(),
   WEB_URL: z.string().optional(),
   API_PORT: z.coerce.number().int().optional(),

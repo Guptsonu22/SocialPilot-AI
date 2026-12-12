@@ -15,7 +15,7 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci --include=dev && npm run build -w @socialpilot/shared && npx prisma generate --schema=prisma/schema.prisma && npm run build -w @socialpilot/api
-    startCommand: npx prisma migrate deploy --schema=prisma/schema.prisma && node apps/api/dist/server.js
+    startCommand: npx prisma migrate deploy --schema=prisma/schema.prisma && npx tsx prisma/seed.ts && node apps/api/dist/server.js
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV

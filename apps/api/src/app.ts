@@ -22,6 +22,7 @@ import docsRoutes from './routes/docs.routes';
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(

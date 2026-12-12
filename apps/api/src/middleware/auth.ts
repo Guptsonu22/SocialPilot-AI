@@ -36,16 +36,17 @@ export function signAuthToken(user: { id: string; email: string }): string {
 
 export function setAuthCookie(res: Response, token: string): void {
   const secure = env.COOKIE_SECURE || env.NODE_ENV === 'production';
+  const sameSite = secure ? ('none' as const) : ('lax' as const);
   res.cookie(env.COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite,
     secure,
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
   res.cookie('sp_logged_in', '1', {
     httpOnly: false,
-    sameSite: 'lax',
+    sameSite,
     secure,
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -54,15 +55,16 @@ export function setAuthCookie(res: Response, token: string): void {
 
 export function clearAuthCookie(res: Response): void {
   const secure = env.COOKIE_SECURE || env.NODE_ENV === 'production';
+  const sameSite = secure ? ('none' as const) : ('lax' as const);
   res.clearCookie(env.COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite,
     secure,
     path: '/',
   });
   res.clearCookie('sp_logged_in', {
     httpOnly: false,
-    sameSite: 'lax',
+    sameSite,
     secure,
     path: '/',
   });

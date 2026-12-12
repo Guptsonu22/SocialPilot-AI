@@ -33,10 +33,7 @@ services:
           name: socialpilot-redis
           property: connectionString
       - key: WORKER_WAKE_URL
-        fromService:
-          type: web
-          name: socialpilot-worker
-          property: hostport
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: COOKIE_SECURE

@@ -4,17 +4,7 @@ import { getPublishingQueue } from '../../lib/redis';
 import { computePostContentHash } from '../../lib/hash';
 import { ConflictError, BadRequestError, NotFoundError } from '../../lib/errors';
 import { env } from '../../config/env';
-
-function pingWorkerWakeUrl(): void {
-  if (!env.WORKER_WAKE_URL) return;
-  const base = env.WORKER_WAKE_URL.replace(/\/$/, '');
-  const url = base.startsWith('http')
-    ? `${base}/health`
-    : base.includes(':')
-      ? `http://${base}/health`
-      : `https://${base}/health`;
-  fetch(url).catch(() => undefined);
-}
+import { wakeWorker } from '../../lib/worker-wake';
 
 interface EnqueueResult {
   postId: string;
@@ -213,7 +203,7 @@ export async function enqueuePostPublishing(params: {
         },
       );
     }
-    pingWorkerWakeUrl();
+    wakeWorker(true);
   }
 
   return {
@@ -322,7 +312,7 @@ export async function retryPublishingJob(params: {
       },
     },
   );
-  pingWorkerWakeUrl();
+  wakeWorker(true);
 
   return updatedJob;
 }

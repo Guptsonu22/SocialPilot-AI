@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import { loginSchema, registerSchema } from '@socialpilot/shared';
 import { prisma } from '../lib/prisma';
+import { wakeWorker } from '../lib/worker-wake';
 import { asyncHandler, ConflictError, UnauthorizedError } from '../lib/errors';
 import {
   authenticate,
@@ -116,6 +117,7 @@ router.post(
 
     const token = signAuthToken(user);
     setAuthCookie(res, token);
+    wakeWorker();
 
     const workspaces = user.memberships.map((m) => ({
       id: m.workspace.id,
@@ -154,6 +156,7 @@ router.get(
   '/me',
   authenticate,
   asyncHandler(async (req, res) => {
+    wakeWorker();
     const memberships = await prisma.workspaceMember.findMany({
       where: { userId: req.auth!.userId },
       include: { workspace: true },

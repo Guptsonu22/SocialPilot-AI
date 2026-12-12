@@ -8,6 +8,7 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { prisma } from './lib/prisma';
 import { getRedisConnection } from './lib/redis';
+import { wakeWorker } from './lib/worker-wake';
 import { errorHandler } from './middleware/error-handler';
 import authRoutes from './routes/auth.routes';
 import workspacesRoutes from './routes/workspaces.routes';
@@ -56,6 +57,7 @@ export function createApp() {
     try {
       await prisma.$queryRaw`SELECT 1`;
       const pong = await getRedisConnection().ping();
+      wakeWorker();
       return res.json({
         success: true,
         status: 'ok',

@@ -27,6 +27,7 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional().default(''),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   PUBLISHING_PROVIDER: z.enum(['mock']).default('mock'),
+  WORKER_WAKE_URL: z.string().optional(),
   WORKER_RETRY_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
   WORKER_RETRY_DELAY_MS: z.coerce.number().int().min(100).default(1500),
 });

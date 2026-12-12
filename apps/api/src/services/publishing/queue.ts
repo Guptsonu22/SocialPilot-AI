@@ -5,6 +5,17 @@ import { computePostContentHash } from '../../lib/hash';
 import { ConflictError, BadRequestError, NotFoundError } from '../../lib/errors';
 import { env } from '../../config/env';
 
+function pingWorkerWakeUrl(): void {
+  if (!env.WORKER_WAKE_URL) return;
+  const base = env.WORKER_WAKE_URL.replace(/\/$/, '');
+  const url = base.startsWith('http')
+    ? `${base}/health`
+    : base.includes(':')
+      ? `http://${base}/health`
+      : `https://${base}/health`;
+  fetch(url).catch(() => undefined);
+}
+
 interface EnqueueResult {
   postId: string;
   status: string;
@@ -202,6 +213,7 @@ export async function enqueuePostPublishing(params: {
         },
       );
     }
+    pingWorkerWakeUrl();
   }
 
   return {
@@ -310,6 +322,7 @@ export async function retryPublishingJob(params: {
       },
     },
   );
+  pingWorkerWakeUrl();
 
   return updatedJob;
 }

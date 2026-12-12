@@ -32,6 +32,11 @@ services:
           type: keyvalue
           name: socialpilot-redis
           property: connectionString
+      - key: WORKER_WAKE_URL
+        fromService:
+          type: web
+          name: socialpilot-worker
+          property: hostport
       - key: JWT_SECRET
         generateValue: true
       - key: COOKIE_SECURE
@@ -45,12 +50,13 @@ services:
       - key: OPENAI_API_KEY
         sync: false
 
-  - type: worker
+  - type: web
     name: socialpilot-worker
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci --include=dev && npm run build -w @socialpilot/shared && npx prisma generate --schema=prisma/schema.prisma && npm run build -w @socialpilot/worker
     startCommand: node apps/worker/dist/index.js
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
